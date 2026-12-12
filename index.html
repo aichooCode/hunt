@@ -79,27 +79,26 @@
   </div>
 
   <script>
-    const words = {
-      "1": "Santa",
-      "2": "accidentally",
-      "3": "traded",
-      "4": "his",
-      "5": "sleigh",
-      "6": "for",
-      "7": "an",
-      "8": "unpredictable",
-      "9": "time",
-      "10": "machine"
-    };
+const words = {
+  "k7x2p": { word: "Santa",         number: 1 },
+  "m9q4z": { word: "accidentally",  number: 2 },
+  "b3w8t": { word: "traded",        number: 3 },
+  "r5n1v": { word: "his",           number: 4 },
+  "j2h6c": { word: "sleigh",        number: 5 },
+  "d8y3f": { word: "for",           number: 6 },
+  "p4s9a": { word: "an",            number: 7 },
+  "t6g2e": { word: "unpredictable", number: 8 },
+  "w1l7u": { word: "time",          number: 9 },
+  "z9c5o": { word: "machine",       number: 10 }
+};
 
-    const params = new URLSearchParams(window.location.search);
-    const spotNumber = params.get("spot");
+const params = new URLSearchParams(window.location.search);
+const code = params.get("spot");
 
-    if (spotNumber && words[spotNumber]) {
-      document.getElementById("answer").textContent = words[spotNumber];
-      document.getElementById("number").textContent = "⭐ Word number " + spotNumber + " ⭐";
-    }
-
+if (code && words[code]) {
+  document.getElementById("answer").textContent = words[code].word;
+  document.getElementById("number").textContent = "⭐ Word number " + words[code].number + " ⭐";
+}
     // Falling snow
     for (let i = 0; i < 40; i++) {
       const flake = document.createElement("div");
