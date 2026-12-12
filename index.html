@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adventure Hunt</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #111827;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .box {
+      background-color: #1f2937;
+      padding: 30px;
+      border-radius: 15px;
+      max-width: 400px;
+      width: 100%;
+    }
+    .title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #9ca3af;
+      margin-bottom: 8px;
+    }
+    .answer {
+      font-size: 26px;
+      font-weight: bold;
+      color: #34d399;
+      margin-bottom: 25px;
+    }
+    .hint {
+      font-size: 18px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="title">Answer to Your Question</div>
+    <div class="answer" id="answer">Scan a QR code!</div>
+
+    <div class="title">Next Location Hint</div>
+    <div class="hint" id="hint">Find a QR code in the school to start.</div>
+  </div>
+
+  <script>
+    const spots = {
+      "1": { answer: "Answer 1", hint: "Hint leading to Spot 2" },
+      "2": { answer: "Answer 2", hint: "Hint leading to Spot 3" },
+      "3": { answer: "Answer 3", hint: "Hint leading to Spot 4" },
+      "4": { answer: "Answer 4", hint: "Hint leading to Spot 5" },
+      "5": { answer: "Answer 5", hint: "Hint leading to Spot 6" },
+      "6": { answer: "Answer 6", hint: "Hint leading to Spot 7" },
+      "7": { answer: "Answer 7", hint: "Hint leading to Spot 8" },
+      "8": { answer: "Answer 8", hint: "Hint leading to Spot 9" },
+      "9": { answer: "Answer 9", hint: "Hint leading to Spot 10" },
+      "10": { answer: "Answer 10", hint: "You finished! Go back to the start!" }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const spotNumber = params.get("spot");
+
+    if (spotNumber && spots[spotNumber]) {
+      document.getElementById("answer").textContent = spots[spotNumber].answer;
+      document.getElementById("hint").textContent = spots[spotNumber].hint;
+    }
+  </script>
+</body>
+</html>
