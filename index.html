@@ -8,6 +8,7 @@
     body {
       font-family: Georgia, "Times New Roman", serif;
       background: linear-gradient(180deg, #0b2a1a 0%, #14532d 100%);
+      background-attachment: fixed;
       color: #ffffff;
       display: flex;
       justify-content: center;
@@ -15,8 +16,9 @@
       min-height: 100vh;
       margin: 0;
       padding: 20px;
+      box-sizing: border-box;
       text-align: center;
-      overflow: hidden;
+      overflow-x: hidden;
       position: relative;
     }
     .box {
@@ -25,22 +27,74 @@
       background-color: #7f1d1d;
       border: 4px solid #fbbf24;
       box-shadow: 0 0 25px rgba(251, 191, 36, 0.35);
-      padding: 30px;
+      padding: 30px 25px;
       border-radius: 20px;
-      max-width: 400px;
+      max-width: 440px;
       width: 100%;
+      box-sizing: border-box;
     }
-    .emoji-top {
-      font-size: 34px;
-      margin-bottom: 10px;
-    }
+    .emoji-top { font-size: 34px; margin-bottom: 10px; }
     .title {
       font-size: 14px;
       text-transform: uppercase;
       letter-spacing: 2px;
       color: #fde68a;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
+    .counter {
+      font-size: 22px;
+      font-weight: bold;
+      color: #fbbf24;
+      margin-bottom: 10px;
+    }
+    .dots { margin-bottom: 18px; }
+    .dot {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      margin: 0 4px;
+      background-color: rgba(255, 255, 255, 0.25);
+      border: 2px solid #fbbf24;
+    }
+    .dot.done { background-color: #22c55e; }
+    .dot.current { background-color: #fbbf24; }
+    .question { font-size: 21px; line-height: 1.4; margin-bottom: 16px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 18px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 3px solid #fbbf24;
+      text-align: center;
+      font-family: inherit;
+      margin-bottom: 14px;
+    }
+    input.wrong { border-color: #ef4444; background-color: #fee2e2; }
+    input.correct { border-color: #22c55e; background-color: #dcfce7; }
+    .hint {
+      margin-bottom: 14px;
+      font-size: 15px;
+      color: #fde68a;
+      background-color: rgba(0, 0, 0, 0.25);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    button {
+      font-size: 18px;
+      font-family: inherit;
+      font-weight: bold;
+      padding: 12px 28px;
+      border-radius: 10px;
+      border: none;
+      background-color: #fbbf24;
+      color: #7f1d1d;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.97); }
+    .message { min-height: 24px; margin-top: 14px; font-size: 16px; color: #fecaca; }
+    .message.good { color: #bbf7d0; }
     .answer {
       font-size: 36px;
       font-weight: bold;
@@ -52,9 +106,13 @@
       margin-bottom: 20px;
       word-break: break-word;
     }
-    .number {
-      font-size: 18px;
-      color: #fde68a;
+    .number { font-size: 18px; color: #fde68a; }
+    .hidden { display: none; }
+    .shake { animation: shake 0.4s; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
     }
     .snow {
       position: fixed;
@@ -65,40 +123,195 @@
       z-index: 1;
       animation: fall linear infinite;
     }
-    @keyframes fall {
-      to { transform: translateY(110vh); }
-    }
+    @keyframes fall { to { transform: translateY(110vh); } }
   </style>
 </head>
 <body>
-  <div class="box">
+  <div class="box" id="box">
     <div class="emoji-top">🎄🎅🎁</div>
-    <div class="title">The word here is</div>
-    <div class="answer" id="answer">Scan a QR code!</div>
-    <div class="number" id="number">⭐</div>
+
+    <div id="questionScreen">
+      <div class="title" id="questionTitle">Scan a QR code!</div>
+      <div class="counter hidden" id="counter"></div>
+      <div class="dots hidden" id="dots"></div>
+      <div class="question" id="question"></div>
+      <input type="text" id="guess" class="hidden" placeholder="Your answer" autocomplete="off" />
+      <div class="hint hidden" id="hint"></div>
+      <button id="checkBtn" class="hidden">Check</button>
+      <div class="message" id="message"></div>
+    </div>
+
+    <div id="wordScreen" class="hidden">
+      <div class="title">The word here is</div>
+      <div class="answer" id="answer"></div>
+      <div class="number" id="number"></div>
+    </div>
   </div>
 
   <script>
-const words = {
-  "k7x2p": { word: "Santa",         number: 1 },
-  "m9q4z": { word: "accidentally",  number: 2 },
-  "b3w8t": { word: "traded",        number: 3 },
-  "r5n1v": { word: "his",           number: 4 },
-  "j2h6c": { word: "sleigh",        number: 5 },
-  "d8y3f": { word: "for",           number: 6 },
-  "p4s9a": { word: "an",            number: 7 },
-  "t6g2e": { word: "unpredictable", number: 8 },
-  "w1l7u": { word: "time",          number: 9 },
-  "z9c5o": { word: "machine",       number: 10 }
-};
+    // a = accepted answers. Capitals and the word "the" are ignored automatically.
+    // hint = shown after the same question is answered wrong twice in a row.
+    const spots = {
+      "k7x2p": { word: "Santa", number: 1, questions: [
+        { q: "What is the smallest country in the world by land area?", a: ["Vatican City", "Vatican"], hint: "The Pope lives there, and it sits inside the city of Rome." },
+        { q: "What is the capital city of Canada?", a: ["Ottawa"], hint: "It starts with O, and it's not Toronto." },
+        { q: "Which continent has the most countries?", a: ["Africa"], hint: "The Sahara Desert is on this continent." }
+      ]},
+      "m9q4z": { word: "accidentally", number: 2, questions: [
+        { q: "Through which European capital city does the River Thames flow?", a: ["London"], hint: "Big Ben and Tower Bridge are in this city." },
+        { q: "Which planet is the hottest in our solar system?", a: ["Venus"], hint: "It's the second planet from the Sun, and it's hotter than Mercury." },
+        { q: "Who was the first person to travel into space?", a: ["Yuri Gagarin", "Gagarin"], hint: "He was a Soviet cosmonaut who flew in 1961." }
+      ]},
+      "b3w8t": { word: "traded", number: 3, questions: [
+        { q: "Who painted The Starry Night?", a: ["Vincent van Gogh", "Van Gogh"], hint: "A Dutch painter, also famous for his sunflowers." },
+        { q: "How many degrees are in a right angle?", a: ["90", "90 degrees"], hint: "Think of the corner of a square." },
+        { q: "What is the name of the galaxy we live in?", a: ["Milky Way", "The Milky Way"], hint: "Its name sounds like a candy bar." }
+      ]},
+      "r5n1v": { word: "his", number: 4, questions: [
+        { q: "Which force keeps the planets in orbit around the Sun?", a: ["Gravity"], hint: "Isaac Newton figured it out when an apple fell." },
+        { q: "Which ancient writing system used picture symbols in Egypt?", a: ["Hieroglyphics", "Hieroglyphs"], hint: "It starts with H and was carved on pyramid and temple walls." },
+        { q: "Which ancient civilization invented democracy?", a: ["Ancient Greece", "Greece"], hint: "Athens was its most famous city." }
+      ]},
+      "j2h6c": { word: "sleigh", number: 5, questions: [
+        { q: "In which sport do athletes run 42 kilometers?", a: ["Marathon"], hint: "The race is named after a battle in Greece." },
+        { q: "What is the main ingredient in guacamole?", a: ["Avocado", "Avocados"], hint: "A green fruit with a big pit. It starts with A." },
+        { q: "What does \"WWW\" stand for in a website address?", a: ["World Wide Web"], hint: "Three words, and each one starts with W." }
+      ]},
+      "d8y3f": { word: "for", number: 6, questions: [
+        { q: "Who was the Greek god of the sea?", a: ["Poseidon"], hint: "He carried a trident. It starts with P." },
+        { q: "How many millimeters are in one meter?", a: ["1000", "1,000"], hint: "The prefix \"milli\" means one thousandth." },
+        { q: "Which gas is most commonly used to fill party balloons so they float?", a: ["Helium"], hint: "Breathing it makes your voice squeaky." }
+      ]},
+      "p4s9a": { word: "an", number: 7, questions: [
+        { q: "Which continent is Brazil located on?", a: ["South America"], hint: "The Amazon rainforest is on this continent." },
+        { q: "Who painted the Mona Lisa?", a: ["Leonardo da Vinci", "Leonardo", "Da Vinci"], hint: "An Italian artist who also painted The Last Supper." },
+        { q: "What were the kings of ancient Egypt called?", a: ["Pharaohs", "Pharaoh"], hint: "Tutankhamun was one of them." }
+      ]},
+      "t6g2e": { word: "unpredictable", number: 8, questions: [
+        { q: "What is the main ingredient in chocolate?", a: ["Cocoa beans", "Cocao beans", "Cacao beans", "Cocoa", "Cacao"], hint: "It comes from the seeds of a tropical tree. They're called ___ beans." },
+        { q: "What is the largest organ in the human body?", a: ["Skin"], hint: "You can see it on the outside of your body." },
+        { q: "Which country has the most lakes?", a: ["Canada"], hint: "It's north of the USA, and its flag has a maple leaf." }
+      ]},
+      "w1l7u": { word: "time", number: 9, questions: [
+        { q: "Which ocean is the deepest?", a: ["The Pacific Ocean", "Pacific Ocean", "Pacific"], hint: "It's also the largest ocean. Its name means \"peaceful\"." },
+        { q: "Which country invented paper?", a: ["China"], hint: "The Great Wall is in this country." },
+        { q: "What is the closest star to Earth?", a: ["The Sun", "Sun"], hint: "It rises in the morning and gives us daylight." }
+      ]},
+      "z9c5o": { word: "machine", number: 10, questions: [
+        { q: "Who wrote the play Romeo and Juliet?", a: ["William Shakespeare", "Shakespeare"], hint: "An English writer who also wrote Hamlet and Macbeth." },
+        { q: "Which language has the most native speakers?", a: ["Mandarin", "Mandarin Chinese"], hint: "It's mainly spoken in China." },
+        { q: "Which vitamin does sunlight help the body produce?", a: ["Vitamin D", "D"], hint: "It comes right after vitamin C in the alphabet." }
+      ]}
+    };
 
-const params = new URLSearchParams(window.location.search);
-const code = params.get("spot");
+    // Ignores capitals, punctuation, extra spaces and the word "the"
+    function normalize(text) {
+      return text
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, " ")
+        .split(/\s+/)
+        .filter(function (w) { return w && w !== "the"; })
+        .join(" ");
+    }
 
-if (code && words[code]) {
-  document.getElementById("answer").textContent = words[code].word;
-  document.getElementById("number").textContent = "⭐ Word number " + words[code].number + " ⭐";
-}
+    const params = new URLSearchParams(window.location.search);
+    const spot = spots[params.get("spot")];
+
+    const boxEl = document.getElementById("box");
+    const counterEl = document.getElementById("counter");
+    const dotsEl = document.getElementById("dots");
+    const questionEl = document.getElementById("question");
+    const guessEl = document.getElementById("guess");
+    const hintEl = document.getElementById("hint");
+    const messageEl = document.getElementById("message");
+    const checkBtn = document.getElementById("checkBtn");
+
+    if (spot) {
+      const total = spot.questions.length;
+      let current = 0;
+      let wrongInARow = 0;
+      let locked = false;
+
+      document.getElementById("questionTitle").textContent = "Answer all " + total + " to unlock the word";
+      counterEl.classList.remove("hidden");
+      dotsEl.classList.remove("hidden");
+      guessEl.classList.remove("hidden");
+      checkBtn.classList.remove("hidden");
+
+      function showQuestion() {
+        const item = spot.questions[current];
+        counterEl.textContent = "Question " + (current + 1) + "/" + total;
+        questionEl.textContent = item.q;
+
+        dotsEl.innerHTML = "";
+        for (let i = 0; i < total; i++) {
+          const dot = document.createElement("span");
+          dot.className = "dot" + (i < current ? " done" : i === current ? " current" : "");
+          dotsEl.appendChild(dot);
+        }
+
+        guessEl.value = "";
+        guessEl.className = "";
+        guessEl.readOnly = false;
+        hintEl.classList.add("hidden");
+        messageEl.textContent = "";
+        messageEl.className = "message";
+        wrongInARow = 0;
+        locked = false;
+        guessEl.focus();
+      }
+
+      function showWord() {
+        document.getElementById("questionScreen").classList.add("hidden");
+        document.getElementById("wordScreen").classList.remove("hidden");
+        document.getElementById("answer").textContent = spot.word;
+        document.getElementById("number").textContent = "⭐ Word number " + spot.number + " ⭐";
+      }
+
+      function check() {
+        if (locked) return;
+
+        const item = spot.questions[current];
+        const guess = normalize(guessEl.value);
+        const isRight = guess !== "" && item.a.some(function (ans) {
+          return normalize(ans) === guess;
+        });
+
+        if (isRight) {
+          locked = true;
+          guessEl.className = "correct";
+          guessEl.readOnly = true;
+          hintEl.classList.add("hidden");
+          messageEl.textContent = "✅ Correct!";
+          messageEl.className = "message good";
+          current++;
+          setTimeout(function () {
+            if (current >= total) showWord();
+            else showQuestion();
+          }, 800);
+        } else {
+          wrongInARow++;
+          guessEl.className = "wrong";
+          messageEl.textContent = "❌ Not correct, try again!";
+          boxEl.classList.remove("shake");
+          void boxEl.offsetWidth;
+          boxEl.classList.add("shake");
+          if (wrongInARow >= 2) {
+            hintEl.textContent = "💡 Hint: " + item.hint;
+            hintEl.classList.remove("hidden");
+          }
+          guessEl.select();
+        }
+      }
+
+      checkBtn.addEventListener("click", check);
+      guessEl.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") check();
+      });
+
+      showQuestion();
+    }
+
     // Falling snow
     for (let i = 0; i < 40; i++) {
       const flake = document.createElement("div");
